@@ -1,5 +1,7 @@
 # Atlas Financial Core — applied schema
 
+> Historical reference for the previous installation. Follow the [VPS backend implementation plan](../../docs/VPS-BACKEND-IMPLEMENTATION.md) for the clean GenesisAlpha installation and migration exclusions.
+
 Physical Supabase project ref: `aakdyumavlzgyklbrsrw`.
 
 The Supabase project may still display the historical name **AtlasWallet** in

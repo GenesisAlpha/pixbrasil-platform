@@ -1,5 +1,7 @@
 # PiXBrasil Database Foundation V1
 
+> Historical reference for the previous installation. Follow the [VPS backend implementation plan](../../docs/VPS-BACKEND-IMPLEMENTATION.md) for the clean GenesisAlpha installation and migration exclusions.
+
 Physical database: shared AtlasWallet Supabase project `aakdyumavlzgyklbrsrw`.
 
 Logical boundaries:

@@ -1,14 +1,12 @@
 import { cookies } from "next/headers";
 
-const SUPABASE_URL =
-  process.env.SUPABASE_URL ||
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://aakdyumavlzgyklbrsrw.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY =
+const SUPABASE_URL = (
+  process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+)?.trim().replace(/\/+$/, "");
+const SUPABASE_PUBLISHABLE_KEY = (
   process.env.SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  "sb_publishable_lyIwbPhKld_yf0gZQb-Ecg_sY1UyQ5T";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+)?.trim();
 
 const CORE_API_URL = (
   process.env.PIXBRASIL_API_URL ||
@@ -37,6 +35,14 @@ function cookieOptions(maxAge: number) {
 }
 
 export async function createClientSession(email: string, password: string) {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+    return {
+      ok: false as const,
+      status: 503,
+      message: "O login está temporariamente indisponível.",
+    };
+  }
+
   const response = await fetch(
     SUPABASE_URL + "/auth/v1/token?grant_type=password",
     {
@@ -85,7 +91,7 @@ export async function clearClientSession() {
   const store = await cookies();
   const access = store.get(ACCESS_COOKIE)?.value;
 
-  if (access) {
+  if (access && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY) {
     await fetch(SUPABASE_URL + "/auth/v1/logout", {
       method: "POST",
       headers: {
@@ -103,7 +109,7 @@ export async function clearClientSession() {
 async function refreshClientSession() {
   const store = await cookies();
   const refresh = store.get(REFRESH_COOKIE)?.value;
-  if (!refresh) return null;
+  if (!refresh || !SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
 
   const response = await fetch(
     SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",

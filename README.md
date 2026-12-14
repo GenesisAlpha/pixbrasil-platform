@@ -1,6 +1,6 @@
 # PiXBrasil.org
 
-PiXBrasil is a production financial orchestration platform for PIX, merchant routing, settlements, Wallet BRL and operational payouts.
+PiXBrasil is a financial orchestration platform for Pix. The GenesisAlpha release is being prepared as a clean installation for Brazil with a dedicated Supabase project.
 
 ## Product surfaces
 - Public website and Merchant Documentation
@@ -8,16 +8,15 @@ PiXBrasil is a production financial orchestration platform for PIX, merchant rou
 - Business financial dashboard with Wallet BRL, Stores, releases and payouts
 - Admin Control Plane at `admin.pixbrasil.org`
 - Merchant/API runtime at `api.pixbrasil.org`
-- Atlas Financial Core on Supabase/PostgreSQL
+- Dedicated PiXBrasil Supabase/PostgreSQL and Vault
 
-## Production operating mode
-- Business API: live PIX execution on ENFORCED routing policies
-- Payment lifecycle: create → provider → verified webhook → settlement → ledger → Wallet BRL
-- Merchant webhooks: signed HMAC deliveries
-- MisticPay: D0 route
-- PixGo: D1 route
-- Payouts: manual operational ticket workflow, with Telegram notification when configured
-- Automatic payouts: planned next-stage automation
+## Deployment
+
+- Source: [GenesisAlpha/pixbrasil-platform](https://github.com/GenesisAlpha/pixbrasil-platform).
+- Vercel team: `orbia7`. Public site and portal use the root app. Admin uses `apps/admin`.
+- The API targets the VPS shared with XPAY.EXPERT. Follow the [backend implementation plan](docs/VPS-BACKEND-IMPLEMENTATION.md) for database bootstrap, VPS rollout and verification.
+- Initial financial route: PixGo with D+1 delivery in DePix after provider and settlement validation. MisticPay and payouts require separate validation.
+- [Current-state audit](docs/CURRENT-STATE-AUDIT.md) records the historical implementation and rollout evidence.
 
 ## Stack
 - Next.js 16 / React 19 / TypeScript

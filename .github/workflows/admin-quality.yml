@@ -25,8 +25,8 @@ jobs:
     env:
       CI: "true"
       NEXT_TELEMETRY_DISABLED: "1"
-      NEXT_PUBLIC_SUPABASE_URL: "https://aakdyumavlzgyklbrsrw.supabase.co"
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_lyIwbPhKld_yf0gZQb-Ecg_sY1UyQ5T"
+      NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co"
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "ci-placeholder-for-build-only"
       NEXT_PUBLIC_API_URL: "https://api.pixbrasil.org"
     steps:
       - uses: actions/checkout@v7
