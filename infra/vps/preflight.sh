@@ -29,7 +29,7 @@ docker volume ls 2>/dev/null || true
 
 echo
 echo "=== LISTENING PORTS ==="
-ss -ltnp 2>/dev/null | grep -E '(:80 |:443 |:8080 |:8084 |:8085 |:6379 )' || true
+ss -ltnp 2>/dev/null | grep -E '(:80 |:443 |:8080 |:8084 |:8085 |:8086 |:8087 |:6379 )' || true
 
 echo
 echo "=== CADDY ==="
@@ -48,10 +48,10 @@ getent hosts api.pixbrasil.org 2>/dev/null || true
 
 echo
 echo "=== TARGET PORT CHECK ==="
-if ss -ltn 2>/dev/null | grep -q ':8085 '; then
-  echo "PORT_8085=IN_USE"
+if ss -ltn 2>/dev/null | grep -q ':8087 '; then
+  echo "PORT_8087=IN_USE"
 else
-  echo "PORT_8085=AVAILABLE"
+  echo "PORT_8087=AVAILABLE"
 fi
 
 echo

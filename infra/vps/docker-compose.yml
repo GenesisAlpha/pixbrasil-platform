@@ -18,6 +18,10 @@ services:
     depends_on:
       pixbrasil-redis:
         condition: service_healthy
+    ports:
+      # Isolated loopback binding; avoids XPAY (:8084), XPAY staging (:8085),
+      # MBWAY (:8086), and AtlasClub (:1348/:3010/:4000).
+      - "127.0.0.1:${PIXBRASIL_LOOPBACK_PORT:-8087}:8080"
     networks:
       - pixbrasil-internal
       - platform-edge
@@ -26,6 +30,13 @@ services:
       - /tmp
     security_opt:
       - no-new-privileges:true
+    mem_limit: 512m
+    cpus: "0.75"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test:
         [
@@ -64,7 +75,7 @@ networks:
     name: pixbrasil-internal
   platform-edge:
     external: true
-    name: platform_edge
+    name: "${PIXBRASIL_INGRESS_NETWORK:-gwd_gwd-net}"
 
 volumes:
   pixbrasil-redis-data:
