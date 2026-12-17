@@ -14,6 +14,12 @@ import {
 interface SupabaseAuthUser {
   id?: string;
   email?: string;
+  user_metadata?: {
+    full_name?: string;
+    account_type?: string;
+    trade_name?: string;
+    legal_name?: string;
+  };
 }
 
 interface ClientUserRow {
@@ -70,11 +76,9 @@ export class ClientAuthService {
       [authUser.id],
     );
 
-    const user = userResult.rows[0];
+    let user = userResult.rows[0];
     if (!user) {
-      throw new ForbiddenException(
-        "No active PiXBrasil client profile is linked to this identity.",
-      );
+      user = await this.bootstrapClientProfile(authUser);
     }
 
     const accountResult = await this.database.query<ClientAccountRow>(
@@ -142,5 +146,97 @@ export class ClientAuthService {
     }
 
     return (await response.json()) as SupabaseAuthUser;
+  }
+
+  /**
+   * Legitimate self-service onboarding bootstrap for newly registered Personal or Business
+   * Supabase Auth users. Never fabricates KYC documents, approvals, or financial balances.
+   */
+  private async bootstrapClientProfile(
+    authUser: SupabaseAuthUser,
+  ): Promise<ClientUserRow> {
+    const authUserId = authUser.id!;
+    const email = (authUser.email ?? "").trim().toLowerCase();
+    const fullName =
+      (authUser.user_metadata?.full_name ?? "").trim() ||
+      email.split("@")[0] ||
+      "Client";
+    const rawType = String(authUser.user_metadata?.account_type ?? "INDIVIDUAL")
+      .trim()
+      .toUpperCase();
+    const accountType = rawType === "BUSINESS" ? "BUSINESS" : "INDIVIDUAL";
+
+    return this.database.transaction(async (client) => {
+      const existing = await client.query<ClientUserRow>(
+        `select id as user_id, auth_user_id, status::text as user_status
+         from public.users where auth_user_id=$1::uuid limit 1`,
+        [authUserId],
+      );
+      let row = existing.rows[0];
+      if (!row) {
+        const insUser = await client.query<ClientUserRow>(
+          `insert into public.users (auth_user_id, email, status, metadata)
+           values ($1::uuid, $2, 'ACTIVE', $3::jsonb)
+           returning id as user_id, auth_user_id, status::text as user_status`,
+          [authUserId, email, JSON.stringify({ full_name: fullName })],
+        );
+        row = insUser.rows[0]!;
+      }
+
+      const accIns = await client.query<{ id: string }>(
+        `insert into public.accounts (user_id, type, status, kyc_status, identity_level, country_code, base_currency)
+         values ($1::uuid, $2::"AccountType", 'ACTIVE', 'PENDING', 'BASIC', 'BR', 'BRL')
+         returning id`,
+        [row.user_id, accountType],
+      );
+      const accountId = accIns.rows[0]!.id;
+
+      await client.query(
+        `insert into public.account_memberships (account_id, user_id, role, status)
+         values ($1::uuid, $2::uuid, 'OWNER', 'ACTIVE')
+         on conflict do nothing`,
+        [accountId, row.user_id],
+      );
+
+      // Provision zero-balance BRL wallet
+      const brlAsset = await client.query<{ id: string }>(
+        `select id from public.assets where code='BRL' limit 1`,
+      );
+      if (brlAsset.rows[0]) {
+        const wIns = await client.query<{ id: string }>(
+          `insert into public.wallets (account_id, asset_id, status)
+           values ($1::uuid, $2::uuid, 'ACTIVE')
+           returning id`,
+          [accountId, brlAsset.rows[0].id],
+        );
+        await client.query(
+          `insert into public.wallet_balances (wallet_id, available, pending, reserved, blocked)
+           values ($1::uuid, 0, 0, 0, 0)
+           on conflict do nothing`,
+          [wIns.rows[0]!.id],
+        );
+      }
+
+      if (accountType === "BUSINESS") {
+        const tradeName =
+          (authUser.user_metadata?.trade_name ?? fullName).trim().slice(0, 120);
+        const legalName =
+          (authUser.user_metadata?.legal_name ?? tradeName).trim().slice(0, 120);
+        const mIns = await client.query<{ id: string }>(
+          `insert into pixbrasil.merchants (account_id, trade_name, legal_name, tier_code, status)
+           values ($1::uuid, $2, $3, 'BUSINESS_START', 'ACTIVE')
+           returning id`,
+          [accountId, tradeName, legalName],
+        );
+        const storeCode = `store-${accountId.slice(0, 8)}`;
+        await client.query(
+          `insert into pixbrasil.stores (merchant_id, code, name, currency, status)
+           values ($1::uuid, $2, $3, 'BRL', 'ACTIVE')`,
+          [mIns.rows[0]!.id, storeCode, `${tradeName} Store`],
+        );
+      }
+
+      return row;
+    });
   }
 }
